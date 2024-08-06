@@ -56,3 +56,24 @@ class AudioCaptureEngine:
             except Exception as e:
                 print(f"[Audio] Error capturing audio: {e}")
                 return None
+
+    def calibrate_microphone(self, calibration_duration=2.0):
+        """
+        Adjusts the recognizer's sensitivity for ambient noise.
+        """
+        if not self.microphone:
+            print("[Audio] Calibration skipped: microphone unavailable.")
+            return False
+            
+        print(f"[Audio] Calibrating for ambient noise ({calibration_duration}s)...")
+        with self.microphone as source:
+            try:
+                self.recognizer.adjust_for_ambient_noise(
+                    source,
+                    duration=calibration_duration
+                )
+                print(f"[Audio] Calibration complete. Energy threshold set to: {self.recognizer.energy_threshold:.2f}")
+                return True
+            except Exception as e:
+                print(f"[Audio] Calibration error: {e}")
+                return False

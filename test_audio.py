@@ -9,6 +9,10 @@ def main():
         print("Microphone not available. Exiting test.")
         sys.exit(1)
         
+    print("Calibrating ambient sound levels...")
+    success = engine.calibrate_microphone(calibration_duration=3.0)
+    print(f"Calibration status: {success}")
+    
     print("Testing capture (please speak standard phrase)...")
     audio = engine.capture_live_audio()
     if audio:
