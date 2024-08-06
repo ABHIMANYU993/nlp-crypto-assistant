@@ -12,3 +12,14 @@ pydantic>=2.4.0
 
 # UI/UX and Utilities
 colorama>=0.4.6
+
+# Extra platform-specific notes for PyAudio compilation
+# On Ubuntu/Debian, install dependencies:
+# sudo apt-get install portaudio19-dev python3-dev
+# On Arch Linux, install:
+# sudo pacman -S portaudio
+# On Fedora/RHEL, install:
+# sudo dnf install portaudio-devel
+# Ensure compilers are available for native build.
+# Ensure you are executing within a virtual environment.
+# PyAudio is required to build the PyAudio wheel against portaudio headers.
