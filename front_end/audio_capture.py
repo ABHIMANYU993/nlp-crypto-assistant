@@ -77,3 +77,19 @@ class AudioCaptureEngine:
             except Exception as e:
                 print(f"[Audio] Calibration error: {e}")
                 return False
+
+    def transcribe_audio(self, audio):
+        """
+        Converts captured audio data to plain text using Google Web Speech API.
+        """
+        if not audio:
+            return ""
+            
+        print("[Audio] Sending audio to transcription engine...")
+        try:
+            transcription = self.recognizer.recognize_google(audio)
+            print(f"[Audio] Transcription result: '{transcription}'")
+            return transcription
+        except Exception as e:
+            # Propagate to let specific handlers handle it
+            raise e
