@@ -31,3 +31,28 @@ class AudioCaptureEngine:
             print("[Audio] Microphone interface successfully bound.")
         except Exception as e:
             print(f"Warning: Microphone initialization failed: {e}")
+
+    def capture_live_audio(self):
+        """
+        Listens to the microphone input and returns raw audio data.
+        Blocks until phrase is completed.
+        """
+        if not self.microphone:
+            raise RuntimeError("Microphone interface is not initialized.")
+            
+        print("[Audio] Listening for command...")
+        with self.microphone as source:
+            try:
+                audio = self.recognizer.listen(
+                    source,
+                    timeout=DEFAULT_TIMEOUT,
+                    phrase_time_limit=PHRASE_TIME_LIMIT
+                )
+                print("[Audio] Captured voice input successfully.")
+                return audio
+            except sr.WaitTimeoutError:
+                print("[Audio] Listening timed out. No speech detected.")
+                return None
+            except Exception as e:
+                print(f"[Audio] Error capturing audio: {e}")
+                return None
