@@ -81,6 +81,7 @@ class AudioCaptureEngine:
     def transcribe_audio(self, audio):
         """
         Converts captured audio data to plain text using Google Web Speech API.
+        Includes robust exception handlers.
         """
         if not audio:
             return ""
@@ -90,6 +91,12 @@ class AudioCaptureEngine:
             transcription = self.recognizer.recognize_google(audio)
             print(f"[Audio] Transcription result: '{transcription}'")
             return transcription
+        except sr.UnknownValueError:
+            print("[Audio] Error: Google Speech Recognition could not understand the audio.")
+            return ""
+        except sr.RequestError as e:
+            print(f"[Audio] Error: Could not request results from Google Speech Recognition service; {e}")
+            return ""
         except Exception as e:
-            # Propagate to let specific handlers handle it
-            raise e
+            print(f"[Audio] Unexpected error in transcription: {e}")
+            return ""
