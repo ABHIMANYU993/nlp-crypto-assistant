@@ -23,3 +23,7 @@ colorama>=0.4.6
 # Ensure compilers are available for native build.
 # Ensure you are executing within a virtual environment.
 # PyAudio is required to build the PyAudio wheel against portaudio headers.
+
+# Adding NLP libraries and dependency requirements
+spacy>=3.7.0
+jinja2>=3.1.2
