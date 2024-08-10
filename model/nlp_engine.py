@@ -12,14 +12,24 @@ class NLPPipeline:
         self.initialized = False
 
     async def initialize(self):
+        """
+        Asynchronously loads the SpaCy model with optimized components.
+        Disables lemmatizer, tagger and attribute ruler for lower latency.
+        """
         loop = asyncio.get_event_loop()
         try:
             self.nlp = await loop.run_in_executor(
-                None, spacy.load, "en_core_web_sm"
+                None,
+                lambda: spacy.load(
+                    "en_core_web_sm",
+                    disable=["lemmatizer", "tagger", "attribute_ruler"]
+                )
             )
             self.nlp = add_custom_rules(self.nlp)
             self.initialized = True
+            print("[NLP] SpaCy pipeline loaded and optimized (tagger/lemmatizer disabled).")
         except Exception as e:
+            print(f"[NLP] Failed to initialize pipeline: {e}")
             raise e
 
     async def parse_intent_async(self, text: str):
@@ -50,12 +60,10 @@ class NLPPipeline:
         return payload
 
     def _extract_entities(self, doc, payload):
-        # Extract crypto type
         for ent in doc.ents:
             if ent.label_ == "CRYPTO":
                 payload["crypto_type"] = ent.text.upper()
                 
-        # Extract transfer amounts
         for ent in doc.ents:
             if ent.label_ in ("CARDINAL", "MONEY"):
                 try:
@@ -72,13 +80,11 @@ class NLPPipeline:
                     except ValueError:
                         pass
 
-        # Extract recipient using PERSON/ORG entities
         for ent in doc.ents:
             if ent.label_ in ("PERSON", "ORG"):
                 payload["recipient"] = ent.text
                 break
                 
-        # Fallback: scan for preposition "to" and get its children or rights
         if payload["recipient"] is None:
             for token in doc:
                 if token.lower_ == "to" and token.dep_ == "prep":
