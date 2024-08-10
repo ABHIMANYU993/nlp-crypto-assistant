@@ -4,6 +4,7 @@ Uses SpaCy to interpret cryptocurrency transaction intents.
 """
 import spacy
 import asyncio
+from model.patterns import add_custom_rules
 
 class NLPPipeline:
     def __init__(self):
@@ -19,8 +20,9 @@ class NLPPipeline:
             self.nlp = await loop.run_in_executor(
                 None, spacy.load, "en_core_web_sm"
             )
+            self.nlp = add_custom_rules(self.nlp)
             self.initialized = True
-            print("[NLP] SpaCy engine loaded successfully.")
+            print("[NLP] SpaCy engine and custom rules loaded.")
         except Exception as e:
             print(f"[NLP] Failed to load SpaCy engine: {e}")
             raise e
@@ -65,16 +67,6 @@ class NLPPipeline:
         """
         Entity matching base method to extract crypto, amount, and recipient.
         """
-        # Debug parsing log to print matching details
-        print(f"[NLP-Debug] Processing semantic extraction for: '{doc.text}'")
         for ent in doc.ents:
-            print(f"[NLP-Debug] Identified entity: {ent.text} (Label: {ent.label_})")
-            
-    def print_pipeline_status(self):
-        """
-        Utility function to display active pipeline pipeline modules.
-        """
-        if not self.initialized:
-            print("[NLP] Model is not loaded yet.")
-            return
-        print(f"[NLP] SpaCy Pipeline components: {self.nlp.pipe_names}")
+            if ent.label_ == "CRYPTO":
+                payload["crypto_type"] = ent.text.upper()
