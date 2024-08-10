@@ -19,9 +19,7 @@ class NLPPipeline:
             )
             self.nlp = add_custom_rules(self.nlp)
             self.initialized = True
-            print("[NLP] SpaCy engine and custom rules loaded.")
         except Exception as e:
-            print(f"[NLP] Failed to load SpaCy engine: {e}")
             raise e
 
     async def parse_intent_async(self, text: str):
@@ -57,16 +55,14 @@ class NLPPipeline:
             if ent.label_ == "CRYPTO":
                 payload["crypto_type"] = ent.text.upper()
                 
-        # Extract transfer amounts using CARDINAL or MONEY entities
+        # Extract transfer amounts
         for ent in doc.ents:
             if ent.label_ in ("CARDINAL", "MONEY"):
                 try:
-                    val = ent.text.replace(",", "")
-                    payload["amount"] = float(val)
+                    payload["amount"] = float(ent.text.replace(",", ""))
                 except ValueError:
                     pass
                     
-        # Fallback to search tokens for numerical characters
         if payload["amount"] is None:
             for token in doc:
                 if token.like_num:
@@ -75,3 +71,23 @@ class NLPPipeline:
                         break
                     except ValueError:
                         pass
+
+        # Extract recipient using PERSON/ORG entities
+        for ent in doc.ents:
+            if ent.label_ in ("PERSON", "ORG"):
+                payload["recipient"] = ent.text
+                break
+                
+        # Fallback: scan for preposition "to" and get its children or rights
+        if payload["recipient"] is None:
+            for token in doc:
+                if token.lower_ == "to" and token.dep_ == "prep":
+                    for child in token.rights:
+                        if child.pos_ in ("PROPN", "NOUN"):
+                            payload["recipient"] = child.text
+                            break
+                    if not payload["recipient"]:
+                        next_idx = token.i + 1
+                        if next_idx < len(doc):
+                            payload["recipient"] = doc[next_idx].text
+                            break

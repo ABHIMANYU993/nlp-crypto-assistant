@@ -30,3 +30,20 @@ def format_crypto_symbol(raw_symbol: str) -> str:
     }
     cleaned = raw_symbol.strip().upper()
     return mapping.get(cleaned, cleaned)
+
+# Extra test configurations and samples
+TEST_SAMPLES = [
+    "Send 2 BTC to Alice",
+    "please transfer 1.5 ethereum to Bob",
+    "Pay 50 USDT to Charlie",
+    "wire three solana to Dave",
+    "Give 0.1 bitcoin to Eve"
+]
+
+def print_manual_tests():
+    """
+    Helper function to display parsing target test options.
+    """
+    print("Pre-configured system validation test queries:")
+    for i, test in enumerate(TEST_SAMPLES):
+        print(f"[{i+1}] Query: '{test}'")
