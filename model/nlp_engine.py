@@ -12,9 +12,6 @@ class NLPPipeline:
         self.initialized = False
 
     async def initialize(self):
-        """
-        Asynchronously loads the SpaCy model.
-        """
         loop = asyncio.get_event_loop()
         try:
             self.nlp = await loop.run_in_executor(
@@ -28,23 +25,15 @@ class NLPPipeline:
             raise e
 
     async def parse_intent_async(self, text: str):
-        """
-        Asynchronously parses raw text to determine transaction intent.
-        """
         if not self.initialized:
             raise RuntimeError("NLP Engine is not initialized.")
-            
         loop = asyncio.get_event_loop()
         doc = await loop.run_in_executor(None, self.nlp, text)
         return doc
 
     def extract_transaction_details(self, doc):
-        """
-        Scans parsed SpaCy tokens to isolate transaction variables.
-        """
         intent = "UNKNOWN"
         action_verbs = {"send", "transfer", "pay", "give", "wire", "deposit", "stage"}
-        
         for token in doc:
             if token.lemma_.lower() in action_verbs:
                 intent = "TRANSFER"
@@ -60,13 +49,29 @@ class NLPPipeline:
         
         if intent == "TRANSFER":
             self._extract_entities(doc, payload)
-            
         return payload
 
     def _extract_entities(self, doc, payload):
-        """
-        Entity matching base method to extract crypto, amount, and recipient.
-        """
+        # Extract crypto type
         for ent in doc.ents:
             if ent.label_ == "CRYPTO":
                 payload["crypto_type"] = ent.text.upper()
+                
+        # Extract transfer amounts using CARDINAL or MONEY entities
+        for ent in doc.ents:
+            if ent.label_ in ("CARDINAL", "MONEY"):
+                try:
+                    val = ent.text.replace(",", "")
+                    payload["amount"] = float(val)
+                except ValueError:
+                    pass
+                    
+        # Fallback to search tokens for numerical characters
+        if payload["amount"] is None:
+            for token in doc:
+                if token.like_num:
+                    try:
+                        payload["amount"] = float(token.text)
+                        break
+                    except ValueError:
+                        pass
