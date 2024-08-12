@@ -78,3 +78,21 @@ class DatabaseClient:
             return True
         except Exception:
             return False
+
+    def insert_transaction_intent(self, payload: dict) -> bool:
+        """
+        Stores the structured payload into the database collection.
+        """
+        if self.collection is None:
+            raise RuntimeError("Database is not connected.")
+            
+        try:
+            result = self.collection.insert_one(payload)
+            print(f"[Database] Payload stored successfully with ID: {result.inserted_id}")
+            return True
+        except OperationFailure as e:
+            print(f"[Database] MongoDB write operation failed: {e}")
+            return False
+        except Exception as e:
+            print(f"[Database] Unexpected error during write: {e}")
+            return False

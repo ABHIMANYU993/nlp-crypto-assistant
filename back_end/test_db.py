@@ -8,7 +8,27 @@ def main():
     success = db.connect()
     if success:
         print("DB Connection test PASSED.")
-        print(f"Status check active: {db.is_connected()}")
+        payload = {
+            "transaction_id": "test-transaction-id-01",
+            "intent": "TRANSFER",
+            "recipient": "Alice",
+            "crypto_type": "BTC",
+            "amount": 2.0,
+            "timestamp": "2024-08-12T13:40:12Z"
+        }
+        # Cleanup any old test records
+        db.collection.delete_many({"recipient": "Alice"})
+        print("Inserting test intent...")
+        db.insert_transaction_intent(payload)
+        
+        # Verify inserted documents
+        doc = db.collection.find_one({"transaction_id": "test-transaction-id-01"})
+        if doc:
+            print("Document verification: SUCCESS.")
+        else:
+            print("Document verification: FAILED.")
+            
+        db.collection.delete_many({"recipient": "Alice"})
     else:
         print("DB Connection test FAILED.")
         sys.exit(1)
