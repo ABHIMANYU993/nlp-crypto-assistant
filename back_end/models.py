@@ -37,3 +37,21 @@ class TransactionPayload(BaseModel):
             "amount": self.amount,
             "raw_text": self.raw_text
         }
+
+import uuid
+from datetime import datetime, timezone
+
+def generate_transaction_payload(intent: str, recipient: str, crypto_type: str, amount: float, raw_text: str) -> dict:
+    """
+    Constructs a standardized payload with unique UUID and ISO-8601 timestamp.
+    Ensures dates are timezone-aware UTC strings.
+    """
+    return {
+        "transaction_id": str(uuid.uuid4()),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "intent": intent,
+        "recipient": recipient,
+        "crypto_type": crypto_type.upper(),
+        "amount": float(amount),
+        "raw_text": raw_text
+    }

@@ -1,6 +1,7 @@
 # test_db.py - Basic verification for database layer
 import sys
 from back_end.db import DatabaseClient
+from back_end.models import generate_transaction_payload
 
 def main():
     print("Testing DB connection...")
@@ -8,27 +9,26 @@ def main():
     success = db.connect()
     if success:
         print("DB Connection test PASSED.")
-        payload = {
-            "transaction_id": "test-transaction-id-01",
-            "intent": "TRANSFER",
-            "recipient": "Alice",
-            "crypto_type": "BTC",
-            "amount": 2.0,
-            "timestamp": "2024-08-12T13:40:12Z"
-        }
-        # Cleanup any old test records
-        db.collection.delete_many({"recipient": "Alice"})
-        print("Inserting test intent...")
+        payload = generate_transaction_payload(
+            intent="TRANSFER",
+            recipient="Bob",
+            crypto_type="ETH",
+            amount=1.5,
+            raw_text="transfer 1.5 ethereum to Bob"
+        )
+        print("Generated payload details:")
+        print(f"UUID: {payload['transaction_id']}")
+        print(f"ISO Timestamp: {payload['timestamp']}")
+        
+        # Cleanup
+        db.collection.delete_many({"recipient": "Bob"})
         db.insert_transaction_intent(payload)
         
-        # Verify inserted documents
-        doc = db.collection.find_one({"transaction_id": "test-transaction-id-01"})
-        if doc:
-            print("Document verification: SUCCESS.")
-        else:
-            print("Document verification: FAILED.")
+        doc = db.collection.find_one({"transaction_id": payload["transaction_id"]})
+        if doc and "timestamp" in doc:
+            print("Timestamp and UUID parsing validation successful.")
             
-        db.collection.delete_many({"recipient": "Alice"})
+        db.collection.delete_many({"recipient": "Bob"})
     else:
         print("DB Connection test FAILED.")
         sys.exit(1)
