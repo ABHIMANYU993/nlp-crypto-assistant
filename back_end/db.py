@@ -137,3 +137,49 @@ class DatabaseClient:
         """
         # Throws exception if update is triggered programmatically.
         raise PermissionError("Write access denied: Intent logs are immutable.")
+
+    def calculate_backoff(self, attempt: int, base_delay: float) -> float:
+        """
+        Calculates exponential backoff delay time with randomized jitter.
+        """
+        import random
+        factor = 2 ** (attempt - 1)
+        jitter = random.uniform(0.1, 0.5)
+        calculated = (base_delay * factor) + jitter
+        print(f"[Database-Retry] Attempt {attempt}: calculated backoff delay: {calculated:.2f}s")
+        return calculated
+
+    def insert_with_retry(self, payload: dict, max_retries=3, backoff_seconds=2) -> bool:
+        """
+        Attempts insertion and handles temporary database connection outages.
+        Uses exponential backoff delays.
+        """
+        from pymongo.errors import AutoReconnect
+        import time
+        
+        for attempt in range(1, max_retries + 1):
+            try:
+                if self.collection is None:
+                    raise RuntimeError("Database connection not active.")
+                
+                result = self.collection.insert_one(payload)
+                print(f"[Database] Log staged successfully. Attempt {attempt}. ID: {result.inserted_id}")
+                return True
+            except AutoReconnect as e:
+                delay = self.calculate_backoff(attempt, backoff_seconds)
+                print(f"[Database] Connection lost (attempt {attempt}/{max_retries}): {e}. Retrying in {delay:.2f}s...")
+                if attempt == max_retries:
+                    raise e
+                time.sleep(delay)
+            except Exception as e:
+                print(f"[Database] Critical failure in DB staging write: {e}")
+                return False
+        return False
+        
+    def disconnect(self):
+        """
+        Closes active connection client safely.
+        """
+        if self.client:
+            self.client.close()
+            print("[Database] Client shutdown execution complete.")
