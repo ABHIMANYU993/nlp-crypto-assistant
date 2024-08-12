@@ -40,3 +40,41 @@ class DatabaseClient:
         self.db = None
         self.collection = None
         print(f"[Database] Interface initialized for target DB: {DB_NAME}")
+
+    def connect(self):
+        """
+        Establishes database connection and configures security indices.
+        """
+        print(f"[Database] Connecting to MongoDB at {self.config.uri.split('@')[-1]}...")
+        try:
+            self.client = pymongo.MongoClient(
+                self.config.uri,
+                serverSelectionTimeoutMS=self.config.timeout,
+                maxPoolSize=self.config.max_pool_size,
+                retryWrites=self.config.retry_writes
+            )
+            self.client.admin.command('ping')
+            self.db = self.client[DB_NAME]
+            self.collection = self.db[COLLECTION_NAME]
+            
+            # Unique constraints and query optimizations
+            self.collection.create_index("transaction_id", unique=True)
+            self.collection.create_index("timestamp")
+            
+            print("[Database] MongoDB connection established and indexed.")
+            return True
+        except ConnectionFailure as e:
+            print(f"[Database] Connection failure: {e}")
+            return False
+            
+    def is_connected(self):
+        """
+        Runs active check by pinging admin server.
+        """
+        if not self.client:
+            return False
+        try:
+            self.client.admin.command('ping')
+            return True
+        except Exception:
+            return False
